@@ -1,0 +1,10 @@
+{
+  "name": "Arbeitszeit PRO 2050",
+  "short_name": "Arbeitszeit 2050",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#071522",
+  "theme_color": "#071522",
+  "description": "Private Arbeitszeiterfassung",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

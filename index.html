@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071522">
+<meta name="description" content="Private Arbeitszeiterfassung mit Pausen, Urlaub und Überstunden.">
+<link rel="manifest" href="manifest.json">
+<title>Arbeitszeit PRO 2050</title>
+<style>
+:root{color-scheme:dark;--bg:#071522;--panel:#10283a;--cyan:#00d7ff;--muted:#a9bdca;--green:#43e0a0;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#071522,#0b2031 60%,#071522);color:#f5fbff;font-family:system-ui,Arial,sans-serif}
+header{padding:24px 18px 16px;text-align:center;border-bottom:1px solid #214156}
+h1{font-size:23px;margin:0;color:var(--cyan);letter-spacing:.5px}header p{margin:6px 0 0;color:var(--muted);font-size:13px}
+main{max-width:720px;margin:auto;padding:14px}
+.card{background:rgba(16,40,58,.96);border:1px solid #23475c;border-radius:17px;padding:16px;margin:12px 0;box-shadow:0 8px 24px #0003}
+h2{font-size:16px;color:var(--cyan);margin:0 0 12px}
+.big{font-size:27px;font-weight:750}.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{background:#0a1c2a;border-radius:12px;padding:12px}.stat b{display:block;font-size:19px;margin-top:5px}
+button{border:0;border-radius:12px;background:var(--cyan);color:#06202c;font-weight:750;padding:13px 12px;font-size:14px;cursor:pointer;width:100%;margin:5px 0}
+button.secondary{background:#23475c;color:#f5fbff}button.good{background:var(--green)}button.warn{background:#ffcf70}
+button:active{transform:scale(.99)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+input,select{width:100%;background:#071522;color:white;border:1px solid #31566b;border-radius:10px;padding:11px;font-size:15px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:8px 5px;border-bottom:1px solid #28465a;text-align:left}th{color:var(--cyan)}
+nav{display:flex;gap:7px;position:sticky;bottom:0;background:#071522;padding:10px;max-width:720px;margin:auto}
+nav button{margin:0;padding:11px 5px;font-size:12px}
+.positive{color:var(--green)}.negative{color:var(--red)}
+footer{text-align:center;color:#7892a2;font-size:11px;padding:20px}
+@media print{body{background:white;color:black}header,.no-print,button,nav{display:none!important}.card{background:white;color:black;border:1px solid #aaa;box-shadow:none;break-inside:avoid}.muted{color:#333}h2,th{color:#111}}
+</style>
+</head>
+<body>
+<header><h1>ARBEITSZEIT PRO 2050</h1><p>Deine private Zeiterfassung · Zukunft 2050</p></header>
+<main>
+<section class="card">
+ <h2>HEUTE · <span id="today"></span></h2>
+ <div class="big" id="clock">--:--</div><div class="muted">Dein Tages-Dashboard</div>
+ <div class="grid" style="margin-top:13px">
+  <div class="stat"><span class="muted">Arbeitszeit</span><b id="worked">0h 00m</b></div>
+  <div class="stat"><span class="muted">Tages-Soll</span><b id="target">8h 00m</b></div>
+  <div class="stat"><span class="muted">Saldo heute</span><b id="todayBalance">0h 00m</b></div>
+  <div class="stat"><span class="muted">Überstunden gesamt</span><b id="totalBalance">0h 00m</b></div>
+ </div>
+ <p class="muted" id="schedule"></p>
+</section>
+<section class="card">
+ <h2>ZEITEN BESTÄTIGEN</h2>
+ <div class="actions">
+  <button class="good" onclick="stamp('workStart')">Arbeitsbeginn</button>
+  <button onclick="stamp('workEnd')">Feierabend</button>
+  <button class="secondary" onclick="stamp('break1Start')">Pause 1 Anfang</button>
+  <button class="secondary" onclick="stamp('break1End')">Pause 1 Ende</button>
+  <button class="secondary" onclick="stamp('break2Start')">Pause 2 Anfang</button>
+  <button class="secondary" onclick="stamp('break2End')">Pause 2 Ende</button>
+ </div>
+ <div id="times" class="muted" style="line-height:1.9;margin-top:9px"></div>
+</section>
+<section class="card">
+ <h2>URLAUB BESTÄTIGEN</h2>
+ <div class="actions"><button class="warn" onclick="stamp('vacationStart',true)">Urlaub Anfang</button><button class="warn" onclick="stamp('vacationEnd',true)">Urlaub Ende</button></div>
+ <div id="vacation" class="muted"></div>
+</section>
+<section class="card">
+ <h2>ÜBERSTUNDEN-KONTO</h2>
+ <p class="muted">Bisherigen Überstundenstand eintragen oder später korrigieren. Positive und negative Stunden sind möglich.</p>
+ <label>Übertrag / Korrektur in Stunden (z. B. 12 oder -3,5)</label>
+ <div class="row"><input id="carry" type="number" step="0.25" placeholder="0"><button onclick="saveCarry()">Stand speichern</button></div>
+ <p class="muted" id="carryInfo"></p>
+</section>
+<section class="card">
+ <h2>ERFASSUNG & AUSDRUCK</h2>
+ <div class="row"><div><label>Zeitraum</label><select id="period" onchange="renderReport()"><option value="day">Tag</option><option value="week">Woche</option><option value="month" selected>Monat</option></select></div><div><label>Datum auswählen</label><input id="reportDate" type="date" onchange="renderReport()"></div></div>
+ <div id="report"></div>
+ <div class="actions no-print"><button onclick="window.print()">Auswertung drucken / PDF</button><button class="secondary" onclick="exportData()">Daten sichern</button></div>
+ <div class="no-print"><label>Gesicherte Daten wiederherstellen</label><input type="file" id="restoreFile" accept="application/json" onchange="importData(event)"></div>
+</section>
+</main>
+<nav class="no-print"><button onclick="window.scrollTo({top:0,behavior:'smooth'})">Dashboard</button><button class="secondary" onclick="document.querySelector('#period').value='week';renderReport();document.querySelector('#report').scrollIntoView()">Woche</button><button class="secondary" onclick="document.querySelector('#period').value='month';renderReport();document.querySelector('#report').scrollIntoView()">Monat</button></nav>
+<footer>Arbeitszeit PRO 2050 · Private lokale Speicherung auf diesem Gerät</footer>
+<script>
+const $=id=>document.getElementById(id);
+const names={workStart:'Arbeitsbeginn',workEnd:'Feierabend',break1Start:'Pause 1 Anfang',break1End:'Pause 1 Ende',break2Start:'Pause 2 Anfang',break2End:'Pause 2 Ende'};
+let data=JSON.parse(localStorage.getItem('az2050')||'{"days":{},"carry":0}');
+const today=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const day=()=>data.days[today()]||(data.days[today()]={});
+const save=()=>localStorage.setItem('az2050',JSON.stringify(data));
+const mins=t=>{if(!t)return 0;let [h,m]=t.split(':').map(Number);return h*60+m};
+const fmt=n=>{let s=n<0?'-':'';n=Math.abs(Math.round(n));return s+Math.floor(n/60)+'h '+String(n%60).padStart(2,'0')+'m'};
+const dateObj=s=>new Date(s+'T12:00:00');
+function target(s){let w=dateObj(s).getDay();return w>=1&&w<=4?480:w===5?360:0}
+function actual(o){if(!o.workStart||!o.workEnd||mins(o.workEnd)<mins(o.workStart))return 0;let p=0;for(let i=1;i<=2;i++){let a=mins(o['break'+i+'Start']),b=mins(o['break'+i+'End']);if(b>=a&&a)p+=b-a}return Math.max(0,mins(o.workEnd)-mins(o.workStart)-p)}
+function balance(s,o){return actual(o)-target(s)}
+function total(){return data.carry+Object.entries(data.days).reduce((a,[s,o])=>a+balance(s,o),0)}
+function stamp(k,vac=false){let d=day(),t=new Date().toTimeString().slice(0,5);d[k]=vac?today():t;save();render()}
+function saveCarry(){let n=parseFloat($('carry').value);if(!Number.isFinite(n))return alert('Bitte Stunden eingeben.');data.carry=Math.round(n*60);save();render()}
+function render(){
+ let s=today(),o=day(),w=dateObj(s).getDay(),t=target(s);
+ $('today').textContent=dateObj(s).toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+ $('clock').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+ $('worked').textContent=fmt(actual(o));$('target').textContent=fmt(t);
+ $('todayBalance').textContent=fmt(balance(s,o));$('totalBalance').textContent=fmt(total());
+ $('todayBalance').className=balance(s,o)>=0?'positive':'negative';$('totalBalance').className=total()>=0?'positive':'negative';
+ $('schedule').textContent=w>=1&&w<=4?'Sollzeit 07:00–16:00 · zwei Pausen à 30 Minuten':w===5?'Sollzeit 07:00–14:00 · zwei Pausen à 30 Minuten':'Wochenende · kein tägliches Soll';
+ $('times').innerHTML=Object.entries(names).map(([k,n])=>n+': <b>'+(o[k]||'—')+'</b>').join('<br>');
+ $('vacation').textContent='Urlaub Anfang: '+(o.vacationStart||'—')+' · Urlaub Ende: '+(o.vacationEnd||'—');
+ $('carry').value=data.carry/60;$('carryInfo').textContent='Gespeicherter Übertrag: '+fmt(data.carry);
+ renderReport();
+}
+function renderReport(){
+ let ref=$('reportDate').value||today(),period=$('period').value;
+ let entries=Object.entries(data.days).filter(([s])=>{if(period==='day')return s===ref;if(period==='month')return s.slice(0,7)===ref.slice(0,7);let a=dateObj(ref),b=dateObj(s);let start=new Date(a);start.setDate(a.getDate()-(a.getDay()+6)%7);let end=new Date(start);end.setDate(start.getDate()+6);return b>=start&&b<=end}).sort((a,b)=>a[0].localeCompare(b[0]));
+ let sum=entries.reduce((a,[s,o])=>a+actual(o),0),bal=entries.reduce((a,[s,o])=>a+balance(s,o),0);
+ let rows=entries.map(([s,o])=>`<tr><td>${dateObj(s).toLocaleDateString('de-DE')}</td><td>${o.workStart||'—'}</td><td>${o.workEnd||'—'}</td><td>${fmt(actual(o))}</td><td>${fmt(balance(s,o))}</td></tr>`).join('');
+ $('report').innerHTML=`<p><b>${period==='day'?'Tag':period==='week'?'Woche':'Monat'}:</b> ${ref} · <b>Arbeitszeit:</b> ${fmt(sum)} · <b>Saldo im Zeitraum:</b> ${fmt(bal)}</p><div style="overflow:auto"><table><thead><tr><th>Datum</th><th>Start</th><th>Ende</th><th>Ist</th><th>Saldo</th></tr></thead><tbody>${rows||'<tr><td colspan="5">Noch keine Einträge in diesem Zeitraum.</td></tr>'}</tbody></table></div>`;
+}
+function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Arbeitszeit-PRO-2050-Datensicherung.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.days)throw 0;data=x;save();render();alert('Datensicherung wiederhergestellt.')}catch(_){alert('Datei konnte nicht gelesen werden.')}};r.readAsText(f)}
+$('reportDate').value=today();render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+</script>
+</body></html>
